@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Colab Connector</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:       #0b0d12;
+    --surface:  #13161f;
+    --surface2: #1c2030;
+    --border:   #2a2f42;
+    --accent:   #f9ab00;   /* Colab orange-yellow */
+    --accent2:  #4285f4;   /* Google blue */
+    --green:    #34a853;
+    --red:      #ea4335;
+    --text:     #e8ecf5;
+    --muted:    #6b738f;
+    --mono:     'JetBrains Mono', monospace;
+    --display:  'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(242,171,0,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(242,171,0,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* ── HEADER ─────────────────────────────── */
+  header {
+    margin-bottom: 52px;
+  }
+  .logo-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .logo-icon {
+    width: 42px; height: 42px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 0 32px rgba(249,171,0,.35);
+    flex-shrink: 0;
+  }
+  h1 {
+    font-family: var(--display);
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  h1 span { color: var(--accent); }
+  .tagline {
+    font-size: .78rem;
+    color: var(--muted);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ── TABS ────────────────────────────────── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 0;
+    font-family: var(--mono);
+    font-size: .8rem;
+    font-weight: 500;
+    letter-spacing: .05em;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all .2s;
+    text-transform: uppercase;
+  }
+  .tab.active {
+    background: var(--surface2);
+    color: var(--accent);
+    box-shadow: 0 0 16px rgba(249,171,0,.12);
+  }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ── PANELS ──────────────────────────────── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── CARD ────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    margin-bottom: 18px;
+    transition: border-color .2s;
+  }
+  .card:hover { border-color: rgba(249,171,0,.25); }
+  .card-title {
+    font-family: var(--display);
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── INPUT GROUP ─────────────────────────── */
+  .input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  input[type="text"] {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 13px 16px;
+    font-family: var(--mono);
+    font-size: .85rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(249,171,0,.12);
+  }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  /* ── BUTTONS ─────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 9px;
+    font-family: var(--mono);
+    font-size: .82rem;
+    font-weight: 500;
+    letter-spacing: .04em;
+    cursor: pointer;
+    border: none;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #0b0d12;
+    box-shadow: 0 0 20px rgba(249,171,0,.25);
+  }
+  .btn-primary:hover {
+    background: #ffbb1a;
+    box-shadow: 0 0 28px rgba(249,171,0,.4);
+    transform: translateY(-1px);
+  }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    padding: 8px 12px;
+    font-size: .75rem;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
+
+  /* ── RESULT BOX ──────────────────────────── */
+  .result-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 14px 16px;
+    font-size: .8rem;
+    word-break: break-all;
+    line-height: 1.6;
+    display: none;
+    margin-bottom: 14px;
+  }
+  .result-box.visible { display: block; }
+  .result-box .label {
+    font-size: .7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 6px;
+  }
+  .result-box .url-text { color: var(--accent2); }
+  .result-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  /* ── STATUS BADGE ────────────────────────── */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 99px;
+    font-size: .72rem;
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .status.ok  { background: rgba(52,168,83,.15);  color: var(--green); border: 1px solid rgba(52,168,83,.3); }
+  .status.err { background: rgba(234,67,53,.15);  color: var(--red);   border: 1px solid rgba(234,67,53,.3); }
+  .status.info{ background: rgba(66,133,244,.15); color: var(--accent2);border: 1px solid rgba(66,133,244,.3); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ── HISTORY ─────────────────────────────── */
+  .history-list { display: flex; flex-direction: column; gap: 10px; }
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 16px;
+    animation: slideIn .3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .history-item .filename {
+    flex: 1;
+    font-size: .82rem;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .history-item .source-badge {
+    font-size: .68rem;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 0;
+    font-size: .82rem;
+    line-height: 2;
+  }
+  .empty-state .big { font-size: 2rem; display: block; margin-bottom: 8px; }
+
+  /* ── HOW TO ──────────────────────────────── */
+  .step {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 20px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: .75rem;
+    color: var(--accent);
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+  .step-text { font-size: .83rem; line-height: 1.7; color: var(--text); }
+  .step-text strong { color: var(--accent); }
+  .step-text code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 7px;
+    font-size: .8rem;
+    color: var(--accent2);
+  }
+
+  /* ── BADGE ───────────────────────────────── */
+  .badge-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 14px 16px;
+    margin-top: 14px;
+  }
+  .colab-badge {
+    background: #f9ab00;
+    color: #000;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: .8rem;
+    font-weight: 700;
+    font-family: var(--display);
+    letter-spacing: .02em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* ── TOAST ───────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: .82rem;
+    z-index: 999;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: all .3s;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── RESPONSIVE ──────────────────────────── */
+  @media (max-width: 600px) {
+    h1 { font-size: 1.5rem; }
+    .input-group { flex-direction: column; }
+    .btn-primary { width: 100%; justify-content: center; }
+    .result-actions { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">⚡</div>
+      <h1>Colab<span>Connect</span></h1>
+    </div>
+    <p class="tagline">Open any notebook in Google Colab — instantly</p>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('github')">GitHub URL</button>
+    <button class="tab" onclick="switchTab('drive')">Google Drive</button>
+    <button class="tab" onclick="switchTab('badge')">Badge Generator</button>
+    <button class="tab" onclick="switchTab('history')">History</button>
+    <button class="tab" onclick="switchTab('guide')">Guide</button>
+  </div>
+
+  <!-- ─── GITHUB TAB ─────────────────────── -->
+  <div id="tab-github" class="panel active">
+    <div class="card">
+      <div class="card-title">GitHub → Colab</div>
+
+      <div class="input-group">
+        <input type="text" id="gh-input"
+          placeholder="https://github.com/user/repo/blob/main/notebook.ipynb"
+          oninput="onGhInput()" />
+        <button class="btn btn-primary" id="gh-open-btn" onclick="openGithub()">
+          Open ↗
+        </button>
+      </div>
+
+      <div id="gh-status"></div>
+      <div class="result-box" id="gh-result">
+        <div class="label">Colab URL</div>
+        <div class="url-text" id="gh-url"></div>
+        <div class="result-actions">
+          <button class="btn btn-secondary" onclick="copyColabUrl('gh-url')">📋 Copy URL</button>
+          <button class="btn btn-primary" id="gh-open-direct">🚀 Open in Colab</button>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <p style="font-size:.75rem;color:var(--muted);line-height:1.7">
+          Supports: <code style="color:var(--accent2);background:var(--bg);padding:1px 6px;border-radius:4px;border:1px solid var(--border)">github.com</code>
+          &nbsp;·&nbsp; <code style="color:var(--accent2);background:var(--bg);padding:1px 6px;border-radius:4px;border:1px solid var(--border)">raw.githubusercontent.com</code>
+          &nbsp;·&nbsp; <code style="color:var(--accent2);background:var(--bg);padding:1px 6px;border-radius:4px;border:1px solid var(--border)">gist.github.com</code>
+        </p>
+      </div>
+    </div>
+
+    <!-- Quick examples -->
+    <div class="card">
+      <div class="card-title">Quick Examples</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn btn-ghost" style="text-align:left;justify-content:flex-start"
+          onclick="fillExample('https://github.com/tensorflow/docs/blob/master/site/en/tutorials/quickstart/beginner.ipynb')">
+          🔵 TensorFlow — Beginner Quickstart
+        </button>
+        <button class="btn btn-ghost" style="text-align:left;justify-content:flex-start"
+          onclick="fillExample('https://github.com/huggingface/notebooks/blob/main/transformers_doc/en/quicktour.ipynb')">
+          🤗 Hugging Face — Transformers Tour
+        </button>
+        <button class="btn btn-ghost" style="text-align:left;justify-content:flex-start"
+          onclick="fillExample('https://github.com/fastai/fastbook/blob/master/01_intro.ipynb')">
+          📘 fast.ai — Deep Learning Intro
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── DRIVE TAB ──────────────────────── -->
+  <div id="tab-drive" class="panel">
+    <div class="card">
+      <div class="card-title">Google Drive → Colab</div>
+      <div class="input-group">
+        <input type="text" id="drive-input"
+          placeholder="Paste Google Drive share link or file ID..." />
+        <button class="btn btn-primary" onclick="openDrive()">Open ↗</button>
+      </div>
+      <div id="drive-status"></div>
+      <div class="result-box" id="drive-result">
+        <div class="label">Colab URL</div>
+        <div class="url-text" id="drive-url"></div>
+        <div class="result-actions">
+          <button class="btn btn-secondary" onclick="copyColabUrl('drive-url')">📋 Copy URL</button>
+          <button class="btn btn-primary" id="drive-open-direct">🚀 Open in Colab</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">How to get a Drive file ID</div>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">Open your notebook in Google Drive and click <strong>Share</strong></div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">Copy the share link. It looks like:<br>
+          <code>https://drive.google.com/file/d/<strong>1BxiM...</strong>/view</code>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">Paste the full link above — ColabConnect extracts the ID automatically.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── BADGE TAB ──────────────────────── -->
+  <div id="tab-badge" class="panel">
+    <div class="card">
+      <div class="card-title">Colab Badge Generator</div>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:16px">
+        Generate a "Open in Colab" badge to embed in your README or website.
+      </p>
+      <div class="input-group">
+        <input type="text" id="badge-input"
+          placeholder="https://github.com/user/repo/blob/main/notebook.ipynb" />
+        <button class="btn btn-primary" onclick="generateBadge()">Generate</button>
+      </div>
+
+      <div id="badge-results" style="display:none">
+        <div class="badge-preview">
+          <div class="colab-badge">
+            <span>⚡</span> Open in Colab
+          </div>
+          <span style="font-size:.75rem;color:var(--muted)">← Preview</span>
+        </div>
+
+        <div style="margin-top:18px">
+          <div style="display:flex;gap:10px;margin-bottom:10px">
+            <button class="btn btn-ghost" onclick="showBadgeFormat('md')" id="fmt-md" style="color:var(--accent)">Markdown</button>
+            <button class="btn btn-ghost" onclick="showBadgeFormat('html')" id="fmt-html">HTML</button>
+            <button class="btn btn-ghost" onclick="showBadgeFormat('rst')" id="fmt-rst">RST</button>
+          </div>
+          <div class="result-box visible" id="badge-code" style="margin-bottom:0"></div>
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button class="btn btn-secondary" onclick="copyBadge()">📋 Copy Code</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── HISTORY TAB ────────────────────── -->
+  <div id="tab-history" class="panel">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+        <div class="card-title" style="margin-bottom:0">Recent Notebooks</div>
+        <button class="btn btn-ghost" onclick="clearHistory()">Clear all</button>
+      </div>
+      <div class="history-list" id="history-list">
+        <div class="empty-state">
+          <span class="big">📂</span>
+          No notebooks opened yet.<br>
+          Convert a URL to start your history.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── GUIDE TAB ──────────────────────── -->
+  <div id="tab-guide" class="panel">
+    <div class="card">
+      <div class="card-title">Supported URL formats</div>
+      <div class="step">
+        <div class="step-num">①</div>
+        <div class="step-text">
+          <strong>Standard GitHub:</strong><br>
+          <code>https://github.com/user/repo/blob/branch/path/file.ipynb</code>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">②</div>
+        <div class="step-text">
+          <strong>Raw GitHub:</strong><br>
+          <code>https://raw.githubusercontent.com/user/repo/branch/path/file.ipynb</code>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">③</div>
+        <div class="step-text">
+          <strong>GitHub Gist:</strong><br>
+          <code>https://gist.github.com/user/gistid</code>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">④</div>
+        <div class="step-text">
+          <strong>Google Drive share link:</strong><br>
+          <code>https://drive.google.com/file/d/FILE_ID/view</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tips</div>
+      <div class="step">
+        <div class="step-num">💡</div>
+        <div class="step-text">
+          Make sure your GitHub repository is <strong>public</strong>, or Colab won't be able to access the notebook.
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">💡</div>
+        <div class="step-text">
+          For private notebooks, upload to <strong>Google Drive</strong> and use the Drive tab instead.
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">💡</div>
+        <div class="step-text">
+          The <strong>Badge Generator</strong> lets you add a one-click Colab button to your README — great for sharing notebooks with others.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<!-- TOAST -->
+<div id="toast">✓ Copied to clipboard</div>
+
+<script>
+// ── TAB SWITCHING ──────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['github','drive','badge','history','guide'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'history') renderHistory();
+}
+
+// ── URL PARSERS ────────────────────────────────
+function parseGitHubUrl(raw) {
+  raw = raw.trim();
+  if (!raw) return null;
+
+  // Already a Colab URL
+  if (raw.includes('colab.research.google.com')) return raw;
+
+  // raw.githubusercontent.com
+  const rawGhMatch = raw.match(
+    /https?:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.*\.ipynb)/i
+  );
+  if (rawGhMatch) {
+    const [, user, repo, branch, path] = rawGhMatch;
+    return `https://colab.research.google.com/github/${user}/${repo}/blob/${branch}/${path}`;
+  }
+
+  // github.com/user/repo/blob/branch/path
+  const ghMatch = raw.match(
+    /https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.*\.ipynb)/i
+  );
+  if (ghMatch) {
+    const [, user, repo, branch, path] = ghMatch;
+    return `https://colab.research.google.com/github/${user}/${repo}/blob/${branch}/${path}`;
+  }
+
+  // gist.github.com/user/gistid
+  const gistMatch = raw.match(/https?:\/\/gist\.github\.com\/([^/]+)\/([a-f0-9]+)/i);
+  if (gistMatch) {
+    const [, user, gistId] = gistMatch;
+    return `https://colab.research.google.com/gist/${user}/${gistId}`;
+  }
+
+  return null;
+}
+
+function parseDriveUrl(raw) {
+  raw = raw.trim();
+  if (!raw) return null;
+
+  // Full share link: drive.google.com/file/d/ID/...
+  const driveMatch = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (driveMatch) return `https://colab.research.google.com/drive/${driveMatch[1]}`;
+
+  // Just the file ID (alphanumeric, ~33 chars)
+  if (/^[a-zA-Z0-9_-]{25,60}$/.test(raw))
+    return `https://colab.research.google.com/drive/${raw}`;
+
+  return null;
+}
+
+// ── GITHUB OPEN ────────────────────────────────
+function onGhInput() {
+  const val = document.getElementById('gh-input').value.trim();
+  const statusEl = document.getElementById('gh-status');
+  const resultEl = document.getElementById('gh-result');
+
+  if (!val) { statusEl.innerHTML = ''; resultEl.classList.remove('visible'); return; }
+
+  const colab = parseGitHubUrl(val);
+  if (colab) {
+    statusEl.innerHTML = `<span class="status ok"><span class="dot"></span> Valid notebook URL detected</span>`;
+    document.getElementById('gh-url').textContent = colab;
+    document.getElementById('gh-open-direct').onclick = () => { addHistory(val, colab, 'GitHub'); window.open(colab, '_blank'); };
+    resultEl.classList.add('visible');
+  } else if (val.includes('.ipynb')) {
+    statusEl.innerHTML = `<span class="status err"><span class="dot"></span> URL format not recognized — check it matches one of the supported patterns</span>`;
+    resultEl.classList.remove('visible');
+  } else {
+    statusEl.innerHTML = `<span class="status info"><span class="dot"></span> Paste a GitHub .ipynb URL above</span>`;
+    resultEl.classList.remove('visible');
+  }
+}
+
+function openGithub() {
+  const val = document.getElementById('gh-input').value.trim();
+  const colab = parseGitHubUrl(val);
+  if (colab) { addHistory(val, colab, 'GitHub'); window.open(colab, '_blank'); }
+  else showToast('⚠ Could not parse URL');
+}
+
+function fillExample(url) {
+  document.getElementById('gh-input').value = url;
+  onGhInput();
+  switchTab('github');
+}
+
+// ── DRIVE OPEN ─────────────────────────────────
+function openDrive() {
+  const val = document.getElementById('drive-input').value.trim();
+  const colab = parseDriveUrl(val);
+  const statusEl = document.getElementById('drive-status');
+  const resultEl = document.getElementById('drive-result');
+
+  if (colab) {
+    statusEl.innerHTML = `<span class="status ok"><span class="dot"></span> Drive ID extracted</span>`;
+    document.getElementById('drive-url').textContent = colab;
+    document.getElementById('drive-open-direct').onclick = () => { addHistory(val, colab, 'Drive'); window.open(colab, '_blank'); };
+    resultEl.classList.add('visible');
+    addHistory(val, colab, 'Drive');
+    window.open(colab, '_blank');
+  } else {
+    statusEl.innerHTML = `<span class="status err"><span class="dot"></span> Could not find a Drive file ID in that input</span>`;
+    resultEl.classList.remove('visible');
+  }
+}
+
+// ── BADGE GENERATOR ────────────────────────────
+let _currentBadgeColab = '';
+let _currentBadgeFmt = 'md';
+
+function generateBadge() {
+  const val = document.getElementById('badge-input').value.trim();
+  const colab = parseGitHubUrl(val) || parseDriveUrl(val);
+  if (!colab) { showToast('⚠ Could not parse URL'); return; }
+  _currentBadgeColab = colab;
+  document.getElementById('badge-results').style.display = 'block';
+  showBadgeFormat('md');
+}
+
+function showBadgeFormat(fmt) {
+  _currentBadgeFmt = fmt;
+  ['md','html','rst'].forEach(f => {
+    document.getElementById('fmt-'+f).style.color = f === fmt ? 'var(--accent)' : '';
+  });
+  const imgUrl = 'https://colab.research.google.com/assets/colab-badge.svg';
+  const colab  = _currentBadgeColab;
+  let code = '';
+  if (fmt === 'md')   code = `[![Open In Colab](${imgUrl})](${colab})`;
+  if (fmt === 'html') code = `<a href="${colab}" target="_blank">\n  <img src="${imgUrl}" alt="Open In Colab"/>\n</a>`;
+  if (fmt === 'rst')  code = `.. image:: ${imgUrl}\n   :target: ${colab}`;
+  document.getElementById('badge-code').innerHTML =
+    `<div class="label">${fmt.toUpperCase()}</div><div style="color:var(--accent2)">${escHtml(code)}</div>`;
+}
+
+function copyBadge() {
+  const el = document.getElementById('badge-code');
+  const text = el.querySelector('div:last-child').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('✓ Badge code copied'));
+}
+
+// ── HISTORY ────────────────────────────────────
+let history = JSON.parse(sessionStorage.getItem('colab_history') || '[]');
+
+function addHistory(original, colab, source) {
+  const name = original.split('/').pop() || 'notebook.ipynb';
+  history = [{ name, colab, source, ts: Date.now() }, ...history.filter(h => h.colab !== colab)].slice(0, 20);
+  sessionStorage.setItem('colab_history', JSON.stringify(history));
+}
+
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!history.length) {
+    el.innerHTML = `<div class="empty-state"><span class="big">📂</span>No notebooks opened yet.<br>Convert a URL to start your history.</div>`;
+    return;
+  }
+  el.innerHTML = history.map((h, i) => `
+    <div class="history-item">
+      <span class="filename" title="${h.colab}">📓 ${h.name}</span>
+      <span class="source-badge">${h.source}</span>
+      <button class="btn btn-ghost" onclick="window.open('${h.colab}','_blank')">Open ↗</button>
+      <button class="btn btn-ghost" onclick="copyText('${h.colab}')">📋</button>
+    </div>
+  `).join('');
+}
+
+function clearHistory() {
+  history = [];
+  sessionStorage.removeItem('colab_history');
+  renderHistory();
+}
+
+// ── UTILS ──────────────────────────────────────
+function copyColabUrl(id) {
+  const text = document.getElementById(id).textContent;
+  copyText(text);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('✓ Copied to clipboard'));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+</script>
+</body>
+</html>
